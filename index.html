@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#198754">
+  <title>MacroLeft｜增肌減脂營養達標助手</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<section id="welcomePanel" class="container py-5">
+  <div class="row justify-content-center"><div class="col-md-7 col-lg-5">
+    <div class="card shadow-sm"><div class="card-body p-4 text-center">
+      <h1 class="h3 text-success mb-2">MacroLeft</h1>
+      <p class="text-muted mb-4">訪客模式可記錄今天的飲食並查看營養建議。資料只保存在目前瀏覽器分頁中。</p>
+      <button id="enterGuest" class="btn btn-success w-100">以訪客身分使用</button>
+      <hr class="my-4">
+      <h2 class="h5 text-start">會員登入或註冊</h2>
+      <form id="memberAuthForm">
+      <div class="text-start">
+        <label for="memberUsername" class="form-label small mb-1">帳號名稱（3 至 32 字，可用中英文、數字、點、底線或連字號）</label>
+        <input id="memberUsername" type="text" class="form-control mb-2" autocomplete="username" minlength="3" maxlength="32" required>
+        <label for="memberPassword" class="form-label small mb-1">密碼（至少 8 個字元）</label>
+        <input id="memberPassword" type="password" class="form-control mb-3" autocomplete="current-password" minlength="8" required>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="loginMember" type="submit" class="btn btn-outline-success flex-fill">登入</button>
+        <button id="registerMember" type="button" class="btn btn-success flex-fill">建立會員</button>
+      </div>
+      <p class="small text-muted text-start mt-2 mb-0">帳號不使用電子郵件；請自行保管密碼，無法透過 email 重設。</p>
+      <p id="memberAuthMessage" class="small text-muted mt-2 mb-0" aria-live="polite"></p>
+      </form>
+    </div></div>
+  </div></div>
+</section>
+
+<div id="appShell" class="d-none">
+
+<nav class="navbar navbar-expand navbar-dark bg-success sticky-top shadow-sm">
+  <div class="container">
+    <span class="navbar-brand fw-bold">🥩 yeah buddy</span>
+    <div class="navbar-nav flex-row gap-1" id="mainNav">
+      <button class="nav-link btn btn-link px-2 active" data-page="today">今日</button>
+      <button class="nav-link btn btn-link px-2" data-page="trends">趨勢</button>
+      <button class="nav-link btn btn-link px-2" data-page="history">歷史</button>
+      <button class="nav-link btn btn-link px-2" data-page="settings">設定</button>
+    </div>
+    <div class="d-flex align-items-center gap-2 ms-auto">
+      <span class="badge text-bg-light text-success" id="sessionBadge">訪客</span>
+      <span id="syncStatus" class="small text-white-50 d-none d-sm-inline"></span>
+      <button class="btn btn-sm btn-outline-light" id="endSession">結束使用</button>
+    </div>
+  </div>
+</nav>
+
+<main class="container py-3">
+
+  <!-- ===================== 今日 ===================== -->
+  <section id="page-today" class="page">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <button class="btn btn-outline-secondary btn-sm" data-action="prev-day" aria-label="前一天">‹</button>
+      <input type="date" id="dateInput" class="form-control form-control-sm date-input">
+      <button class="btn btn-outline-secondary btn-sm" data-action="next-day" aria-label="後一天">›</button>
+      <button class="btn btn-outline-success btn-sm" data-action="goto-today">今天</button>
+      <span id="dateLabel" class="text-muted small"></span>
+      <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="日類型">
+        <input type="radio" class="btn-check" name="dayType" id="dt-train" value="train" autocomplete="off">
+        <label class="btn btn-outline-primary" for="dt-train">🏋️ 訓練日</label>
+        <input type="radio" class="btn-check" name="dayType" id="dt-rest" value="rest" autocomplete="off">
+        <label class="btn btn-outline-primary" for="dt-rest">😴 休息日</label>
+      </div>
+    </div>
+
+    <div id="noProfile" class="alert alert-warning d-none">
+      請先到 <a href="#" data-page-link="settings">設定</a> 輸入身高、體重與目標，系統才能算出你的每日營養目標。
+    </div>
+
+    <div class="row g-3" id="progressCards"></div>
+    <div id="overallMsg" class="mt-3"></div>
+
+    <div class="row g-3 mt-1">
+      <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 mb-3">🍽️ 記錄這一餐</h2>
+            <div class="row g-2">
+              <div class="col-auto">
+                <select id="mealSelect" class="form-select form-select-sm" aria-label="餐別">
+                  <option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option>
+                </select>
+              </div>
+              <div class="col">
+                <input id="mealText" class="form-control form-control-sm" maxlength="200"
+                       placeholder="例如：雞腿便當加無糖豆漿、兩顆水煮蛋" autocomplete="off">
+              </div>
+              <div class="col-auto">
+                <button id="btnEstimate" class="btn btn-success btn-sm" data-action="estimate">估算營養</button>
+              </div>
+            </div>
+            <div class="form-text" id="estimateHint"></div>
+
+            <div id="previewBox" class="mt-3 d-none">
+              <div class="small fw-semibold mb-1">估算結果（可直接修改數字，確認後再加入）</div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-1">
+                  <thead><tr><th>食物</th><th>kcal</th><th>蛋白</th><th>碳水</th><th>脂肪</th><th></th></tr></thead>
+                  <tbody id="previewBody"></tbody>
+                </table>
+              </div>
+              <div id="previewNote" class="small text-muted mb-2"></div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary btn-sm" data-action="preview-add-row">＋ 手動新增一列</button>
+                <button class="btn btn-outline-secondary btn-sm" data-action="preview-clear">清除</button>
+                <button class="btn btn-success btn-sm ms-auto" data-action="preview-save">加入紀錄</button>
+              </div>
+            </div>
+
+            <hr>
+            <div class="small text-muted mb-1">常用食物（點一下直接加入「<span id="mealNameHint">早餐</span>」）</div>
+            <input id="foodSearch" class="form-control form-control-sm mb-2" placeholder="搜尋食物資料庫…（例如：雞、飯、蛋）" autocomplete="off">
+            <div id="chips" class="d-flex flex-wrap gap-1"></div>
+          </div>
+        </div>
+
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-3">📋 今日紀錄</h2>
+            <div id="entries"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 mb-2">💡 還能怎麼吃</h2>
+            <div id="suggestList" class="small"></div>
+          </div>
+        </div>
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">🤖 AI 今日點評</h2>
+            <p class="small text-muted mb-2">需要先在「設定」填入 AI 金鑰。</p>
+            <button class="btn btn-outline-success btn-sm" data-action="ai-comment" id="btnComment">產生點評</button>
+            <div id="aiComment" class="small mt-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 趨勢 ===================== -->
+  <section id="page-trends" class="page d-none">
+    <div class="d-flex align-items-center mb-3">
+      <h1 class="h5 mb-0">趨勢儀表板</h1>
+      <div class="btn-group btn-group-sm ms-auto" id="rangeGroup">
+        <button class="btn btn-outline-success active" data-range="7">近 7 天</button>
+        <button class="btn btn-outline-success" data-range="30">近 30 天</button>
+      </div>
+    </div>
+    <div class="row g-3 mb-3" id="trendStats"></div>
+    <div class="row g-3">
+      <div class="col-lg-6"><div class="card shadow-sm"><div class="card-body"><h2 class="h6">熱量攝取 vs 目標</h2><div class="chart-box"><canvas id="chartKcal"></canvas></div></div></div></div>
+      <div class="col-lg-6"><div class="card shadow-sm"><div class="card-body"><h2 class="h6">蛋白質攝取 vs 目標</h2><div class="chart-box"><canvas id="chartProtein"></canvas></div></div></div></div>
+      <div class="col-lg-8"><div class="card shadow-sm"><div class="card-body"><h2 class="h6">體重變化</h2><div class="chart-box"><canvas id="chartWeight"></canvas></div></div></div></div>
+      <div class="col-lg-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6">記錄體重</h2>
+            <form id="weightForm" class="row g-2">
+              <div class="col-12"><input type="date" id="wDate" class="form-control form-control-sm" required></div>
+              <div class="col-6"><input type="number" id="wWeight" class="form-control form-control-sm" step="0.1" min="30" max="250" placeholder="體重 kg" required></div>
+              <div class="col-6"><input type="number" id="wBf" class="form-control form-control-sm" step="0.1" min="3" max="60" placeholder="體脂 %（選填）"></div>
+              <div class="col-12"><button class="btn btn-success btn-sm w-100">儲存</button></div>
+            </form>
+            <div id="weightList" class="small mt-3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 歷史 ===================== -->
+  <section id="page-history" class="page d-none">
+    <h1 class="h5 mb-3">歷史紀錄</h1>
+    <div class="card shadow-sm"><div class="card-body" id="historyList"></div></div>
+  </section>
+
+  <!-- ===================== 設定 ===================== -->
+  <section id="page-settings" class="page d-none">
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-3">個人資料與目標</h2>
+            <form id="profileForm" class="row g-2">
+              <div class="col-12">
+                <div class="btn-group w-100" role="group" aria-label="目標">
+                  <input type="radio" class="btn-check" name="mode" id="m-bulk" value="bulk" autocomplete="off">
+                  <label class="btn btn-outline-success" for="m-bulk">💪 增肌</label>
+                  <input type="radio" class="btn-check" name="mode" id="m-cut" value="cut" autocomplete="off">
+                  <label class="btn btn-outline-success" for="m-cut">🔥 減脂</label>
+                </div>
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-0" for="pSex">性別</label>
+                <select id="pSex" class="form-select form-select-sm"><option value="male">男</option><option value="female">女</option></select>
+              </div>
+              <div class="col-6"><label class="form-label small mb-0" for="pAge">年齡</label><input id="pAge" type="number" class="form-control form-control-sm" min="18" max="80" required></div>
+              <div class="col-6"><label class="form-label small mb-0" for="pHeight">身高 cm</label><input id="pHeight" type="number" class="form-control form-control-sm" step="0.1" required></div>
+              <div class="col-6"><label class="form-label small mb-0" for="pWeight">體重 kg</label><input id="pWeight" type="number" class="form-control form-control-sm" step="0.1" required></div>
+              <div class="col-12"><label class="form-label small mb-0" for="pActivity">活動量</label><select id="pActivity" class="form-select form-select-sm"></select></div>
+              <div class="col-12">
+                <label class="form-label small mb-0" for="pAdj"><span id="adjLabel">熱量盈餘</span>：<b id="adjValue"></b>%</label>
+                <input id="pAdj" type="range" class="form-range" step="1">
+              </div>
+              <div class="col-12">
+                <label class="form-label small mb-0" for="pProtein">蛋白質（g / 每公斤體重）</label>
+                <input id="pProtein" type="number" class="form-control form-control-sm" step="0.1" min="1" max="3">
+              </div>
+              <div class="col-12">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="pManual">
+                  <label class="form-check-label small" for="pManual">手動指定每日目標（覆蓋自動計算）</label>
+                </div>
+              </div>
+              <div class="col-12 d-none" id="manualFields">
+                <div class="row g-2">
+                  <div class="col-3"><label class="form-label small mb-0" for="mKcal">kcal</label><input id="mKcal" type="number" class="form-control form-control-sm"></div>
+                  <div class="col-3"><label class="form-label small mb-0" for="mProtein">蛋白</label><input id="mProtein" type="number" class="form-control form-control-sm"></div>
+                  <div class="col-3"><label class="form-label small mb-0" for="mCarb">碳水</label><input id="mCarb" type="number" class="form-control form-control-sm"></div>
+                  <div class="col-3"><label class="form-label small mb-0" for="mFat">脂肪</label><input id="mFat" type="number" class="form-control form-control-sm"></div>
+                </div>
+              </div>
+              <div class="col-12"><div id="profileErrors" class="text-danger small"></div></div>
+              <div class="col-12"><button class="btn btn-success w-100">儲存設定</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 mb-2">計算結果</h2>
+            <div id="calcResult" class="small"></div>
+          </div>
+        </div>
+
+        <div class="card shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 mb-2">🤖 AI 營養估算設定（選用）</h2>
+            <p class="small text-muted">沒填金鑰也能用，系統會用內建的台灣食物資料庫估算。填入金鑰後，可以用一句話描述任何餐點。金鑰只存在你這台瀏覽器。</p>
+            <div class="row g-2">
+              <div class="col-12">
+                <select id="aiProvider" class="form-select form-select-sm">
+                  <option value="local">不使用 AI（內建資料庫）</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="claude">Anthropic Claude</option>
+                  <option value="openai">OpenAI</option>
+                </select>
+              </div>
+              <div class="col-12"><input id="aiKey" type="password" class="form-control form-control-sm" placeholder="API Key" autocomplete="off"></div>
+              <div class="col-12"><input id="aiModel" class="form-control form-control-sm" placeholder="模型名稱（留空使用預設）" autocomplete="off"></div>
+              <div class="col-6"><button class="btn btn-success btn-sm w-100" data-action="ai-save">儲存</button></div>
+              <div class="col-6"><button class="btn btn-outline-success btn-sm w-100" data-action="ai-test">測試連線</button></div>
+              <div class="col-12 small" id="aiTestResult"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">資料備份</h2>
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-outline-success btn-sm" data-action="export">匯出 JSON</button>
+              <label class="btn btn-outline-success btn-sm mb-0">匯入 JSON<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+              <button class="btn btn-outline-danger btn-sm ms-auto" data-action="clear-all">清除全部資料</button>
+              <button id="deleteAccount" class="btn btn-danger btn-sm" type="button">刪除會員帳號</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="container small text-muted pb-4">
+  ⚠️ 本系統的數字與建議僅供參考，AI 估算為估計值，不能取代醫師或營養師的專業意見。孕婦、慢性病或有飲食失調史者，請先諮詢專業人員。
+</footer>
+
+</div>
+
+<!-- 編輯紀錄 -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">編輯紀錄</h5><button class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button></div>
+      <div class="modal-body">
+        <div class="mb-2"><label class="form-label small mb-0" for="editName">名稱</label><input id="editName" class="form-control" maxlength="60"></div>
+        <div class="mb-2"><label class="form-label small mb-0" for="editMeal">餐別</label>
+          <select id="editMeal" class="form-select"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option></select></div>
+        <div class="row g-2">
+          <div class="col-3"><label class="form-label small mb-0" for="editKcal">kcal</label><input id="editKcal" type="number" min="0" class="form-control"></div>
+          <div class="col-3"><label class="form-label small mb-0" for="editP">蛋白</label><input id="editP" type="number" min="0" step="0.1" class="form-control"></div>
+          <div class="col-3"><label class="form-label small mb-0" for="editC">碳水</label><input id="editC" type="number" min="0" step="0.1" class="form-control"></div>
+          <div class="col-3"><label class="form-label small mb-0" for="editF">脂肪</label><input id="editF" type="number" min="0" step="0.1" class="form-control"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <button class="btn btn-success" id="editSave">儲存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast-box" role="status" aria-live="polite"></div>
+
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="js/cloud-config.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/calc.js"></script>
+<script src="js/foods.js"></script>
+<script src="js/suggest.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

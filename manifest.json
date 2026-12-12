@@ -1,0 +1,13 @@
+{
+  "name": "MacroLeft 增肌減脂營養達標助手",
+  "short_name": "MacroLeft",
+  "description": "增肌／減脂每日營養達標追蹤",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#198754",
+  "lang": "zh-Hant",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
