@@ -1,6 +1,6 @@
 /* 簡易 Service Worker：網路優先、失敗時用快取，讓 App 可離線開啟。
    採用網路優先，開發時修改檔案不會被舊快取卡住。 */
-const CACHE = 'macroleft-v4';
+const CACHE = 'macroleft-v5';
 const FILES = [
   './', 'index.html', 'manifest.json', 'icon.svg', 'css/style.css',
   'js/cloud-config.js', 'js/cloud.js', 'js/utils.js', 'js/calc.js', 'js/foods.js', 'js/suggest.js', 'js/store.js', 'js/ai.js', 'js/app.js',

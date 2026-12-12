@@ -698,6 +698,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('#btnComment').classList.add('d-none');
     $('#sessionBadge').textContent = '訪客';
     $('#syncStatus').classList.add('d-none');
+    $('#endSession').textContent = '切換至會員登入';
     showPage(Store.data.profile ? 'today' : 'settings');
   };
   const startMember = async (session) => {
@@ -714,6 +715,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       $('#mainNav [data-page="trends"], #mainNav [data-page="history"]').forEach((b) => b.classList.remove('d-none'));
       $('#btnComment').classList.remove('d-none');
       $('#sessionBadge').textContent = `會員：${session.user.user_metadata?.username || ''}`;
+      $('#endSession').textContent = '會員登出';
       $('#memberPassword').value = '';
       $('#syncStatus').classList.remove('d-none');
       if (!$('#syncStatus').textContent) $('#syncStatus').textContent = '已同步';
